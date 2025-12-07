@@ -109,53 +109,39 @@ class SiswaController extends Controller
      * @return \Illuminate\Http\Response
      */
     public function update(Request $request, Siswa $siswa)
-    {
-        if ($request->nis != $siswa->nis) {
-            $this->validate($request, [
-                'nis' => 'unique:siswas'
-            ], [
-                'nis.unique' => 'NIS sudah terdaftar',
-            ]);
-        }
+{
+    $this->validate($request, [
+        'nama' => 'required|string|max:255',
+        'nis' => 'required|unique:siswas,nis,' . $siswa->id,
+        'telp' => 'required',
+        'alamat' => 'required',
+        'kelas_id' => 'required|exists:kelas,id',
+        'foto' => 'nullable|image|mimes:jpeg,png,jpg|max:2048'
+    ], [
+        'nis.unique' => 'NIS sudah terdaftar',
+        'kelas_id.required' => 'Silakan pilih kelas',
+    ]);
 
-        $siswa->nama = $request->nama;
-        $siswa->nis = $request->nis;
-        $siswa->telp = $request->telp;
-        $siswa->alamat = $request->alamat;
-        $siswa->kelas_id = $request->kelas_id;
+    $siswa->nama = $request->nama;
+    $siswa->nis = $request->nis;
+    $siswa->telp = $request->telp;
+    $siswa->alamat = $request->alamat;
+    $siswa->kelas_id = $request->kelas_id;
 
-        if ($request->hasFile('foto')) {
-            $lokasi = 'img/siswa/' . $siswa->foto;
-            if (File::exists($lokasi)) {
-                File::delete($lokasi);
-            }
-            $foto = $request->file('foto');
-            $namaFoto = time() . '.' . $foto->getClientOriginalExtension();
-            $tujuanFoto = public_path('/img/siswa');
-            $foto->move($tujuanFoto, $namaFoto);
-            $siswa->foto = $namaFoto;
-        }
-
-        $siswa->update();
-
-        return redirect()->route('siswa.index')->with('success', 'Data siswa berhasil diubah');
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy($id)
-    {
-        $siswa = Siswa::find($id);
+    if ($request->hasFile('foto')) {
         $lokasi = 'img/siswa/' . $siswa->foto;
         if (File::exists($lokasi)) {
             File::delete($lokasi);
         }
-
-        $siswa->delete();
-        return redirect()->route('siswa.index')->with('success', 'Data siswa berhasil dihapus');
+        $foto = $request->file('foto');
+        $namaFoto = time() . '.' . $foto->getClientOriginalExtension();
+        $tujuanFoto = public_path('/img/siswa');
+        $foto->move($tujuanFoto, $namaFoto);
+        $siswa->foto = $namaFoto;
     }
+
+    $siswa->save(); // ganti update() → save() lebih aman
+
+    return redirect()->route('siswa.index')->with('success', 'Data siswa berhasil diubah');
+}
 }

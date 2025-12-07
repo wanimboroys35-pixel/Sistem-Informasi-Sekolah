@@ -6,26 +6,23 @@ use App\Models\Jurusan;
 use App\Models\Mapel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\File;
 
 class MapelController extends Controller
 {
     /**
      * Display a listing of the resource.
-     *
-     * @return \Illuminate\Http\Response
      */
     public function index()
     {
-        $jurusan = Jurusan::OrderBy('nama_jurusan', 'asc')->get();
-        $mapel = Mapel::OrderBy('nama_mapel', 'asc')->get();
+        $jurusan = Jurusan::orderBy('nama_jurusan', 'asc')->get();
+        $mapel = Mapel::orderBy('nama_mapel', 'asc')->get();
 
         return view('pages.admin.mapel.index', compact('mapel', 'jurusan'));
     }
 
     /**
      * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
      */
     public function create()
     {
@@ -34,37 +31,37 @@ class MapelController extends Controller
 
     /**
      * Store a newly created resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
      */
     public function store(Request $request)
     {
         $this->validate($request, [
-            'nama_mapel' => 'required|unique:mapels',
-            'jurusan_id' => 'required'
+            'nama_mapel' => 'required|unique:mapels,nama_mapel',
+            'jurusan_id' => 'required|exists:jurusans,id',
+            'logo'       => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
         ], [
             'nama_mapel.unique' => 'Nama Mapel sudah ada',
+            'jurusan_id.required' => 'Silakan pilih jurusan',
         ]);
 
-        Mapel::updateOrCreate(
-            [
-                'id' => $request->mapel_id
-            ],
-            [
-                'nama_mapel' => $request->nama_mapel,
-                'jurusan_id' => $request->jurusan_id,
-            ]
-        );
+        $mapel = new Mapel();
+        $mapel->nama_mapel = $request->nama_mapel;
+        $mapel->jurusan_id = $request->jurusan_id;
 
-        return back()->with('success', 'Data mapel berhasil diperbarui!');
+        // Upload logo/foto jika ada
+        if ($request->hasFile('logo')) {
+            $file = $request->file('logo');
+            $namaFile = time() . '.' . $file->getClientOriginalExtension();
+            $file->move(public_path('img/mapel'), $namaFile);
+            $mapel->logo = $namaFile;
+        }
+
+        $mapel->save();
+
+        return back()->with('success', 'Data mapel berhasil ditambahkan!');
     }
 
     /**
      * Display the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
      */
     public function show($id)
     {
@@ -73,43 +70,70 @@ class MapelController extends Controller
 
     /**
      * Show the form for editing the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
      */
     public function edit($id)
     {
         $id = Crypt::decrypt($id);
         $mapel = Mapel::findOrFail($id);
+        $jurusan = Jurusan::orderBy('nama_jurusan', 'asc')->get();
 
-        return view('pages.admin.mapel.edit', compact('mapel'));
+        return view('pages.admin.mapel.edit', compact('mapel', 'jurusan'));
     }
 
     /**
      * Update the specified resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
      */
     public function update(Request $request, $id)
     {
-        $data = $request->all();
         $mapel = Mapel::findOrFail($id);
-        $mapel->update($data);
+
+        $this->validate($request, [
+            'nama_mapel' => 'required|unique:mapels,nama_mapel,' . $mapel->id,
+            'jurusan_id' => 'required|exists:jurusans,id',
+            'logo'       => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+        ], [
+            'nama_mapel.unique' => 'Nama Mapel sudah ada',
+            'jurusan_id.required' => 'Silakan pilih jurusan',
+        ]);
+
+        $mapel->nama_mapel = $request->nama_mapel;
+        $mapel->jurusan_id = $request->jurusan_id;
+
+        // Upload logo baru, hapus logo lama jika ada
+        if ($request->hasFile('logo')) {
+            $lokasiLama = public_path('img/mapel/' . $mapel->logo);
+            if ($mapel->logo && File::exists($lokasiLama)) {
+                File::delete($lokasiLama);
+            }
+
+            $file = $request->file('logo');
+            $namaFile = time() . '.' . $file->getClientOriginalExtension();
+            $file->move(public_path('img/mapel'), $namaFile);
+            $mapel->logo = $namaFile;
+        }
+
+        $mapel->save();
 
         return redirect()->route('mapel.index')->with('success', 'Data mapel berhasil diperbarui!');
     }
 
     /**
      * Remove the specified resource from storage.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
      */
     public function destroy($id)
     {
-        Mapel::find($id)->delete();
+        $mapel = Mapel::findOrFail($id);
+
+        // Hapus logo/foto lama jika ada
+        if ($mapel->logo) {
+            $lokasi = public_path('img/mapel/' . $mapel->logo);
+            if (File::exists($lokasi)) {
+                File::delete($lokasi);
+            }
+        }
+
+        $mapel->delete();
+
         return back()->with('success', 'Data mapel berhasil dihapus!');
     }
 }

@@ -19,8 +19,6 @@ class HomeController extends Controller
 {
     /**
      * Create a new controller instance.
-     *
-     * @return void
      */
     public function __construct()
     {
@@ -29,8 +27,6 @@ class HomeController extends Controller
 
     /**
      * Show the application dashboard.
-     *
-     * @return \Illuminate\Contracts\Support\Renderable
      */
     public function index()
     {
@@ -43,14 +39,19 @@ class HomeController extends Controller
         $guru = Guru::count();
         $kelas = Kelas::count();
         $mapel = Mapel::count();
-        $siswaBaru = Siswa::orderByDesc('id')->take(5)->orderBy('id')->first();
+        $siswaBaru = Siswa::orderByDesc('id')->take(5)->get();
 
         return view('pages.admin.dashboard', compact('siswa', 'guru', 'kelas', 'mapel', 'siswaBaru'));
     }
 
     public function guru()
     {
-        $guru = Guru::where('user_id', Auth::user()->id)->first();
+        $guru = Guru::where('user_id', Auth::id())->first();
+
+        if (!$guru) {
+            return redirect()->route('login')->with('error', 'Data guru tidak ditemukan. Pastikan akun sudah terhubung.');
+        }
+
         $materi = Materi::where('guru_id', $guru->id)->count();
         $jadwal = Jadwal::where('mapel_id', $guru->mapel_id)->get();
         $tugas = Tugas::where('guru_id', $guru->id)->count();
@@ -61,24 +62,54 @@ class HomeController extends Controller
 
     public function siswa()
     {
+        // Coba cari siswa berdasarkan NIS
         $siswa = Siswa::where('nis', Auth::user()->nis)->first();
-        $kelas = Kelas::findOrFail($siswa->kelas_id);
+
+        // Jika tidak ditemukan, tampilkan pesan error agar tidak crash
+        if (!$siswa) {
+            return redirect()->route('login')->with('error', 'Data siswa tidak ditemukan. Pastikan NIS sudah terhubung dengan akun Anda.');
+        }
+
+        // Pastikan siswa punya kelas
+        if (!$siswa->kelas_id) {
+            return redirect()->route('login')->with('error', 'Siswa belum memiliki data kelas. Hubungi admin sekolah.');
+        }
+
+        $kelas = Kelas::find($siswa->kelas_id);
+
+        if (!$kelas) {
+            return redirect()->route('login')->with('error', 'Data kelas tidak ditemukan.');
+        }
+
         $materi = Materi::where('kelas_id', $kelas->id)->limit(3)->get();
         $tugas = Tugas::where('kelas_id', $kelas->id)->limit(3)->get();
         $jadwal = Jadwal::where('kelas_id', $kelas->id)->get();
         $hari = Carbon::now()->locale('id')->isoFormat('dddd');
         $pengumumans = PengumumanSekolah::active()->get();
-        return view('pages.siswa.dashboard', compact('materi', 'siswa', 'kelas', 'tugas', 'jadwal', 'hari', 'pengumumans'));
+
+        return view('pages.siswa.dashboard', compact(
+            'materi',
+            'siswa',
+            'kelas',
+            'tugas',
+            'jadwal',
+            'hari',
+            'pengumumans'
+        ));
     }
 
     public function orangtua()
     {
         $orangtua = Orangtua::with('siswas.kelas')
-            ->where('user_id', Auth::user()->id)
+            ->where('user_id', Auth::id())
             ->first();
+
+        if (!$orangtua) {
+            return redirect()->route('login')->with('error', 'Data orang tua tidak ditemukan. Pastikan akun sudah terhubung.');
+        }
+
         $pengumumans = PengumumanSekolah::active()->get();
 
-        // dd($orangtua->toArray());
         return view('pages.orangtua.dashboard', compact('orangtua', 'pengumumans'));
     }
 }
