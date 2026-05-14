@@ -40,8 +40,11 @@ class HomeController extends Controller
         $kelas = Kelas::count();
         $mapel = Mapel::count();
         $siswaBaru = Siswa::orderByDesc('id')->take(5)->get();
+        $pengaturan = \App\Models\Pengaturan::first();
+        $pengumumanCount = \App\Models\PengumumanSekolah::count();
+        $siswaBulanIni = Siswa::whereMonth('created_at', now()->month)->whereYear('created_at', now()->year)->count();
 
-        return view('pages.admin.dashboard', compact('siswa', 'guru', 'kelas', 'mapel', 'siswaBaru'));
+        return view('pages.admin.dashboard', compact('siswa', 'guru', 'kelas', 'mapel', 'siswaBaru', 'pengaturan', 'pengumumanCount', 'siswaBulanIni'));
     }
 
     public function guru()

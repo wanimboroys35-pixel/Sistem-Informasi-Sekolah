@@ -14,8 +14,17 @@ class PengumumanSekolahController extends Controller
      */
     public function index()
     {
-        $pengumumans = PengumumanSekolah::orderBy('id', 'desc')->get();
+        $pengumumans = PengumumanSekolah::orderBy('created_at', 'desc')->get();
         return view('pages.admin.pengumuman.index', compact('pengumumans'));
+    }
+
+    /**
+     * Public announcement list.
+     */
+    public function indexPublic()
+    {
+        $pengumumans = PengumumanSekolah::where('is_active', true)->orderBy('created_at', 'desc')->paginate(9);
+        return view('pengumuman.index', compact('pengumumans'));
     }
 
     /**

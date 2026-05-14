@@ -13,6 +13,7 @@ use App\Http\Controllers\KelasController;
 use App\Http\Controllers\JadwalController;
 use App\Http\Controllers\PengaturanController;
 use App\Http\Controllers\PengumumanSekolahController;
+use App\Http\Controllers\PPDBController;
 
 /*
 |--------------------------------------------------------------------------
@@ -20,13 +21,37 @@ use App\Http\Controllers\PengumumanSekolahController;
 |--------------------------------------------------------------------------
 */
 
-// Halaman Welcome (tampilan awal tanpa login)
+// PPDB Routes - Public
+Route::get('/ppdb', [PPDBController::class, 'index'])->name('ppdb.index');
 Route::get('/', function () {
+    return redirect('/ppdb');
+});
+Route::post('/ppdb/store', [PPDBController::class, 'store'])->name('ppdb.store');
+Route::get('/ppdb/pengumuman', [PPDBController::class, 'pengumuman'])->name('ppdb.pengumuman');
+
+// PPDB Admin Routes (use existing admin middleware or create ppdb_admin)
+Route::group(['middleware' => ['auth', 'checkRole:admin']], function () {
+    Route::get('/ppdb/admin', [PPDBController::class, 'adminIndex'])->name('ppdb.admin.index');
+    Route::get('/ppdb/admin/{pendaftaran}', [PPDBController::class, 'adminShow'])->name('ppdb.admin.show');
+    Route::delete('/ppdb/admin/{pendaftaran}', [PPDBController::class, 'adminDestroy'])->name('ppdb.admin.destroy');
+    Route::patch('/ppdb/admin/{pendaftaran}/status', [PPDBController::class, 'adminUpdateStatus'])->name('ppdb.admin.status');
+});
+
+// Halaman Welcome (tampilan awal tanpa login)
+Route::get('/home', function () {
     return view('welcome'); // pastikan ada file resources/views/welcome.blade.php
 });
 
-// Authentication routes Laravel
-Auth::routes();
+// Custom Auth Routes
+use App\Http\Controllers\AuthController;
+Route::get('/login', [AuthController::class, 'loginForm'])->name('login');
+Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
+Route::get('/register', [AuthController::class, 'registerForm'])->name('register');
+Route::post('/register', [AuthController::class, 'register'])->name('register.submit');
+Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+// Disable default auth routes
+Auth::routes(['register' => false, 'reset' => false, 'verify' => false]);
 
 // Halaman home setelah login
 Route::get('/home', [HomeController::class, 'index'])->name('home')->middleware('auth');
@@ -50,6 +75,8 @@ Route::group(['middleware' => ['auth', 'checkRole:guru']], function () {
 // Routes Siswa
 Route::group(['middleware' => ['auth', 'checkRole:siswa']], function () {
     Route::get('/siswa/dashboard', [HomeController::class, 'siswa'])->name('siswa.dashboard');
+    Route::get('/siswa/ppdb/form', [PPDBController::class, 'siswaForm'])->name('siswa.ppdb.form');
+    Route::post('/siswa/ppdb/form', [PPDBController::class, 'siswaStore'])->name('siswa.ppdb.store');
     Route::get('/siswa/materi', [MateriController::class, 'siswa'])->name('siswa.materi');
     Route::get('/materi-download/{id}', [MateriController::class, 'download'])->name('siswa.materi.download');
     Route::get('/siswa/tugas', [TugasController::class, 'siswa'])->name('siswa.tugas');
@@ -74,5 +101,9 @@ Route::group(['middleware' => ['auth', 'checkRole:admin']], function () {
     Route::resource('user', UserController::class);
     Route::resource('jadwal', JadwalController::class);
     Route::resource('pengumuman-sekolah', PengumumanSekolahController::class);
+    Route::get('/pengumuman', [PengumumanSekolahController::class, 'indexPublic'])->name('pengumuman.indexPublic');
     Route::resource('pengaturan', PengaturanController::class);
+    // Route::resource('galeri', GaleriSekolahController::class);
+    // Route::get('/galeri', [GaleriSekolahController::class, 'indexPublic'])->name('galeri.indexPublic');
 });
+

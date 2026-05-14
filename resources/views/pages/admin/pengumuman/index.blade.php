@@ -8,7 +8,7 @@
                 <div class="col-12">
                     <div class="card">
                         <div class="card-header d-flex justify-content-between">
-                            <h4>List Mata Pelajaran</h4>
+<h4>Galeri Pengumuman Sekolah</h4>
                             <button class="btn btn-primary" data-toggle="modal" data-target="#exampleModal"><i
                                     class="nav-icon fas fa-folder-plus"></i>&nbsp; Tambah Data Pengumuman</button>
                         </div>
@@ -18,10 +18,11 @@
                                 <table class="table table-striped" id="table-2">
                                     <thead>
                                         <tr>
-                                            <th>No</th>
-                                            <th>Mulai</th>
-                                            <th>Selesai</th>
-                                            <th>Pengumuman</th>
+ <th>No</th>
+                                            <th>Judul</th>
+                                            <th>Gambar</th>
+                                            <th>Deskripsi</th>
+                                            <th>Status</th>
                                             <th>Aksi</th>
                                         </tr>
                                     </thead>
@@ -29,9 +30,20 @@
                                         @foreach ($pengumumans as $result => $data)
                                             <tr>
                                                 <td>{{ $loop->iteration }}</td>
-                                                <td>{{ $data->start_at }}</td>
-                                                <td>{{ $data->end_at }}</td>
-                                                <td>{{ $data->description }}</td>
+                                                <td>{{ $data->judul }}</td>
+                                                <td>
+                                                    @if ($data->gambar)
+                                                        <img src="{{ Storage::url($data->gambar) }}" width="50" class="rounded">
+                                                    @else
+                                                        -
+                                                    @endif
+                                                </td>
+                                                <td>{{ Str::limit($data->description, 80) }}</td>
+                                                <td>
+                                                    <span class="badge {{ $data->is_active ? 'bg-success' : 'bg-danger' }}">
+                                                        {{ $data->is_active ? 'Aktif' : 'Tidak' }}
+                                                    </span>
+                                                </td>
                                                 <td>
                                                     <div class="d-flex">
                                                         <a href="{{ route('pengumuman-sekolah.edit', Crypt::encrypt($data->id)) }}"
@@ -84,10 +96,22 @@
                                                     placeholder="Tanggal Selesai" value="{{ old('end_at') }}">
                                             </div>
                                             <div class="form-group">
+                                                <label for="judul">Judul <span class="text-danger">*</span></label>
+                                                <input type="text" id="judul" name="judul" class="form-control @error('judul') is-invalid @enderror" value="{{ old('judul') }}" required>
+                                            </div>
+                                            <div class="form-group">
+                                                <label for="gambar">Gambar (optional)</label>
+                                                <input type="file" id="gambar" name="gambar" class="form-control @error('gambar') is-invalid @enderror" accept="image/*">
+                                            </div>
+                                            <div class="form-group">
                                                 <label for="description">Deskripsi</label>
-                                                <input type="text" id="description" name="description"
-                                                    class="form-control @error('description') is-invalid @enderror"
-                                                    placeholder="{{ __('Deskripsi pengumuman') }}" value="{{ old('description') }}">
+                                                <textarea id="description" name="description" class="form-control @error('description') is-invalid @enderror" rows="3">{{ old('description') }}</textarea>
+                                            </div>
+                                            <div class="form-group">
+                                                <div class="form-check">
+                                                    <input type="checkbox" id="is_active" name="is_active" class="form-check-input" checked>
+                                                    <label for="is_active" class="form-check-label">Aktif</label>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>

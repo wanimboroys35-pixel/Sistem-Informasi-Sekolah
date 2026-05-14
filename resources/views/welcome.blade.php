@@ -110,7 +110,7 @@ footer a:hover { transform: scale(1.2); }
             <li class="nav-item"><a class="nav-link" href="#profil">Profil</a></li>
             <li class="nav-item"><a class="nav-link" href="#guru">Guru & Fasilitas</a></li>
             <li class="nav-item"><a class="nav-link" href="#prestasi">Prestasi</a></li>
-            <li class="nav-item"><a class="nav-link" href="{{ route('login') }}">Login</a></li>
+            <li class="nav-item"><a class="nav-link" href="/login">Login</a></li>
         </ul>
     </div>
 </div>
@@ -123,8 +123,8 @@ footer a:hover { transform: scale(1.2); }
     <div class="welcome-box">
         <h1>Selamat Datang</h1>
         <p>SMP Negeri 1 Pirime<br>Sistem Informasi Sekolah</p>
-        <a href="{{ route('login') }}" class="btn btn-gradient"><i class="fa fa-sign-in-alt"></i> Login</a>
-        <a href="{{ route('register') }}" class="btn btn-gradient"><i class="fa fa-user-plus"></i> Register</a>
+        <a href="/login" class="btn btn-gradient"><i class="fa fa-sign-in-alt"></i> Login</a>
+        <a href="/register" class="btn btn-gradient"><i class="fa fa-user-plus"></i> Register</a>
     </div>
 </section>
 

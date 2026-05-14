@@ -23,6 +23,7 @@ class CreateUsersTable extends Migration
             $table->rememberToken();
             $table->string('nis')->nullable();
             $table->string('nip')->nullable();
+$table->enum('role', ['admin', 'siswa', 'guru', 'orangtua'])->default('siswa');
             $table->timestamps();
         });
     }

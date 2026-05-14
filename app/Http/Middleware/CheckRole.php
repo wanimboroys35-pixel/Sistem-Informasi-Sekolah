@@ -16,7 +16,7 @@ class CheckRole
      */
     public function handle(Request $request, Closure $next, ...$roles)
     {
-        if(in_array($request->user()->roles,$roles)) {
+if(in_array($request->user()->role ?? $request->user()->roles, $roles)) {
             return $next($request);
         }
         return redirect()->back();
